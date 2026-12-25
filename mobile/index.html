@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Плита" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>Завод ЖБИ «Плита» — Сменное задание</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+  <style>
+    :root { --bg:#f4f6f8; --card:#fff; --text:#14181f; --muted:#5c6675; --accent:#1d4ed8; --accent2:#0f766e; --border:#d8dee6; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,sans-serif; background:var(--bg); color:var(--text); padding:16px; padding-bottom:48px; }
+    .app { max-width:480px; margin:0 auto; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; box-shadow:0 6px 22px rgba(0,0,0,.06); }
+    .brand { display:flex; gap:12px; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:14px; }
+    .brand img { width:50px; height:50px; border-radius:12px; flex-shrink:0; }
+    .title { font-size:16px; font-weight:700; }
+    .desc { font-size:12px; color:var(--muted); margin-top:3px; line-height:1.35; }
+    .ver { font-size:11px; font-weight:700; color:var(--accent); background:#eff6ff; padding:4px 8px; border-radius:999px; white-space:nowrap; margin-left:auto; }
+    label { display:block; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:4px; }
+    input { width:100%; padding:10px 12px; font-size:15px; border:1px solid var(--border); border-radius:10px; margin-bottom:12px; }
+    .row { display:flex; gap:8px; margin-bottom:8px; }
+    button { flex:1; padding:11px 12px; font-size:14px; font-weight:600; border:none; border-radius:10px; cursor:pointer; }
+    .primary { background:var(--accent); color:#fff; }
+    .secondary { background:#e5e7eb; color:#111827; }
+    .teal { background:var(--accent2); color:#fff; width:100%; margin-bottom:8px; }
+    .outline { background:#fff; color:var(--accent); border:1px solid var(--accent); width:100%; margin-bottom:12px; }
+    .status { padding:10px 12px; border-radius:10px; font-size:14px; font-weight:600; margin-bottom:12px; display:none; }
+    .status.ok { display:block; background:#eff6ff; color:#1e3a8a; }
+    .status.err { display:block; background:#fef2f2; color:#b91c1c; }
+    .status.wait { display:block; background:#fffbeb; color:#92400e; }
+    .panel { display:none; border:1px solid var(--border); border-radius:12px; padding:12px; background:#f8fafc; margin-bottom:12px; }
+    .panel.active { display:block; }
+    .box { border:1px solid var(--border); border-radius:10px; padding:10px; background:#fafbfc; font-size:13px; min-height:54px; }
+    .journal { margin-top:10px; background:#111827; color:#e5e7eb; font-family:ui-monospace,Menlo,monospace; font-size:11px; white-space:pre-wrap; border-radius:10px; padding:10px; max-height:160px; overflow:auto; }
+    .hint { font-size:12px; color:var(--muted); line-height:1.4; margin-top:8px; }
+    .qr-wrap { display:flex; flex-direction:column; align-items:center; gap:8px; margin-top:10px; }
+    #qrcode { background:#fff; padding:10px; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,.08); }
+    video { width:100%; border-radius:10px; background:#000; max-height:220px; display:none; margin-bottom:8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="brand">
+      <img src="icon.svg" alt="Завод ЖБИ Плита" />
+      <div>
+        <div class="title">Завод ЖБИ «Плита»</div>
+        <div class="desc">Мастеру завода ЖБИ нужно сменное задание: какое изделие выпускает смена и сколько штук. По ценам завода модуль считает стоимость этой смены.</div>
+      </div>
+      <div class="ver">v0.2.5_release</div>
+    </div>
+    <label for="itemInput">Изделие</label>
+    <input id="itemInput" type="text" placeholder="Например: Плита ПК" />
+    <label for="qtyInput">Штуки</label>
+    <input id="qtyInput" type="text" inputmode="numeric" placeholder="Например: 20" />
+    <label for="empInput">Сотрудник</label>
+    <input id="empInput" type="text" placeholder="Необязательно" />
+    <div class="row">
+      <button class="primary" id="calcBtn" type="button">Рассчитать</button>
+      <button class="secondary" id="clearBtn" type="button">Очистить</button>
+    </div>
+    <button class="teal" id="recvBtn" type="button">Принять с компьютера</button>
+    <button class="outline" id="qrInstallBtn" type="button">QR-код для открытия на iPhone</button>
+    <div class="status" id="statusBox"></div>
+    <div class="panel" id="qrInstallPanel">
+      <div style="font-size:13px;font-weight:700;">QR-код ссылки (для камеры iPhone)</div>
+      <label for="installUrlInput" style="margin-top:8px;">HTTPS-ссылка на ваш сайт (GitHub Pages)</label>
+      <input id="installUrlInput" type="url" placeholder="https://dan1512138.github.io/up01-06/mobile/" />
+      <div class="row">
+        <button class="primary" id="genInstallQrBtn" type="button">Сгенерировать QR</button>
+        <button class="secondary" id="dlOfflineBtn" type="button">Скачать HTML</button>
+      </div>
+      <div class="qr-wrap">
+        <div id="qrcode"></div>
+        <div id="qrUrlText" style="font-size:11px;color:var(--muted);word-break:break-all;text-align:center;"></div>
+      </div>
+    </div>
+    <div class="panel" id="recvPanel">
+      <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Приём реальных логов с ПК</div>
+      <label for="importFile">Импорт файла с ПК (transfer_payload.json или zhurnal.txt)</label>
+      <input id="importFile" type="file" accept=".json,.txt" />
+      <video id="qrVideo" playsinline muted></video>
+      <canvas id="scanCanvas" style="display:none;"></canvas>
+      <div id="scanInfo" class="hint">Камера сканирует QR-пакеты JSON (type: start / chunk / end). Если камеры нет — загрузите файл выше.</div>
+      <div class="row" style="margin-top:8px;">
+        <button class="secondary" id="stopRecv" type="button">Стоп</button>
+      </div>
+    </div>
+    <h3 style="margin:12px 0 6px;font-size:15px;">История запросов</h3>
+    <div class="box" id="historyBox"></div>
+    <h3 style="margin:12px 0 6px;font-size:15px;">Журнал (zhurnal.txt)</h3>
+    <div class="journal" id="journalBox"></div>
+  </div>
+  <script>
+    const PRICES = { "плита пк": 8400, "блок фбс": 3200 };
+    let historyLines = JSON.parse(localStorage.getItem("plita_h_lines") || "[]");
+    let journalLines = JSON.parse(localStorage.getItem("plita_j_lines") || "[]");
+    let rx = { active:false, expected:0, chunks:{}, hasEnd:false, lastRaw:"" };
+    let stream = null, rafId = null;
+    function nowTime(){ return new Date().toTimeString().slice(0,5); }
+    function setStatus(msg, cls){ const b = document.getElementById("statusBox"); b.textContent = msg; b.className = "status " + cls; }
+    function saveState(){ localStorage.setItem("plita_h_lines", JSON.stringify(historyLines)); localStorage.setItem("plita_j_lines", JSON.stringify(journalLines)); }
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+    function render(){
+      const hb = document.getElementById("historyBox");
+      hb.innerHTML = historyLines.length ? historyLines.map(line => `<div>${escapeHtml(line)}</div>`).join("") : "История пуста";
+      document.getElementById("journalBox").textContent = journalLines.join("\n");
+    }
+    function renderRealQr(text){
+      const box = document.getElementById("qrcode");
+      const urlOut = document.getElementById("qrUrlText");
+      box.innerHTML = "";
+      if (!text) { urlOut.textContent = "Введите HTTPS-ссылку"; return; }
+      if (typeof QRCode === "undefined") { box.textContent = "Нет доступа к qrcode.min.js"; return; }
+      new QRCode(box, { text, width:220, height:220, colorDark:"#000", colorLight:"#fff", correctLevel:QRCode.CorrectLevel.M });
+      urlOut.textContent = text;
+    }
+    document.getElementById("calcBtn").onclick = () => {
+      const item = document.getElementById("itemInput").value.trim();
+      const qtyRaw = document.getElementById("qtyInput").value.trim();
+      const emp = document.getElementById("empInput").value.trim();
+      if(!item || !/^\d+$/.test(qtyRaw) || Number(qtyRaw) <= 0){
+        setStatus("Ввод не принят", "err");
+        journalLines.push(`[ERROR] ${nowTime()} Ввод не принят`);
+        saveState(); render(); return;
+      }
+      const qty = Number(qtyRaw);
+      const phrase = `Сменное задание: ${(PRICES[item.toLowerCase()] ?? 5000) * qty}`;
+      const line = `${nowTime()} ${emp ? emp + " " : ""}${item}, ${qty} — ${phrase}`;
+      historyLines.push(line); journalLines.push(`[INFO] ${line}`);
+      saveState(); setStatus(phrase, "ok"); render();
+    };
+    document.getElementById("clearBtn").onclick = () => { historyLines = []; saveState(); setStatus("История пуста", "ok"); render(); };
+    document.getElementById("qrInstallBtn").onclick = () => {
+      const panel = document.getElementById("qrInstallPanel"); panel.classList.toggle("active");
+      const inp = document.getElementById("installUrlInput");
+      if(!inp.value && window.location.href.startsWith("http")) inp.value = window.location.href;
+      if(inp.value) renderRealQr(inp.value.trim());
+    };
+    document.getElementById("genInstallQrBtn").onclick = () => renderRealQr(document.getElementById("installUrlInput").value.trim());
+    document.getElementById("dlOfflineBtn").onclick = () => {
+      const blob = new Blob([document.documentElement.outerHTML], {type:"text/html;charset=utf-8"});
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "plita_mobile_v0.2.5_release.html"; a.click();
+    };
+    function applyImportedPayload(data){
+      if (Array.isArray(data.history)) historyLines = data.history.map(String);
+      if (Array.isArray(data.journal)) journalLines = data.journal.map(String);
+      saveState(); stopCamera(); document.getElementById("recvPanel").classList.remove("active");
+      setStatus("Приём закончен", "ok"); render();
+    }
+    document.getElementById("importFile").addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0]; if (!file) return;
+      const text = await file.text();
+      try { applyImportedPayload(JSON.parse(text)); } catch(_) {
+        journalLines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        saveState(); stopCamera(); document.getElementById("recvPanel").classList.remove("active");
+        setStatus("Журнал импортирован", "ok"); render();
+      }
+    });
+    function nextMissing(){ for(let i=1;i<=rx.expected;i++) if(!rx.chunks[i]) return i; return null; }
+    function handleQrRaw(raw){
+      if(!rx.active || !raw || raw === rx.lastRaw) return;
+      rx.lastRaw = raw;
+      let pkt; try { pkt = JSON.parse(raw); } catch(_) { return; }
+      if(pkt.type === "start"){ rx.expected = Number(pkt.count) || 0; rx.chunks = {}; rx.hasEnd = false; setStatus("Ждём кусок 1", "wait"); }
+      else if(pkt.type === "chunk"){ rx.chunks[Number(pkt.index)] = pkt; const m = nextMissing(); if(m) setStatus(`Ждём кусок ${m}`, "wait"); else if(!rx.hasEnd) setStatus("Ждём конец передачи", "wait"); }
+      else if(pkt.type === "end"){ rx.hasEnd = true; const m = nextMissing(); if(m){ setStatus(`Ждём кусок ${m}`, "wait"); return; }
+        const h = [], j = [];
+        for(let i=1;i<=rx.expected;i++){ const c = rx.chunks[i]; if(Array.isArray(c.history)) h.push(...c.history); if(Array.isArray(c.journal)) j.push(...c.journal); }
+        applyImportedPayload({ history: h, journal: j });
+      }
+    }
+    function scanLoop(){
+      if(!rx.active) return;
+      const video = document.getElementById("qrVideo"); const canvas = document.getElementById("scanCanvas");
+      if(video.readyState === video.HAVE_ENOUGH_DATA && typeof jsQR !== "undefined"){
+        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+        const ctx = canvas.getContext("2d"); ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(img.data, img.width, img.height);
+        if(code && code.data) handleQrRaw(code.data);
+      }
+      rafId = requestAnimationFrame(scanLoop);
+    }
+    function stopCamera(){
+      rx.active = false;
+      if(rafId){ cancelAnimationFrame(rafId); rafId = null; }
+      if(stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+      document.getElementById("qrVideo").style.display = "none";
+    }
+    document.getElementById("recvBtn").onclick = async () => {
+      rx = { active:true, expected:0, chunks:{}, hasEnd:false, lastRaw:"" };
+      document.getElementById("recvPanel").classList.add("active");
+      setStatus("Ждём кусок 1", "wait");
+      if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"environment" } });
+          const v = document.getElementById("qrVideo"); v.srcObject = stream; v.style.display = "block"; await v.play();
+          rafId = requestAnimationFrame(scanLoop);
+        } catch(_){ document.getElementById("scanInfo").textContent = "Камера недоступна — выберите transfer_payload.json или zhurnal.txt выше."; }
+      }
+    };
+    document.getElementById("stopRecv").onclick = () => { stopCamera(); document.getElementById("recvPanel").classList.remove("active"); };
+    if("serviceWorker" in navigator && window.location.protocol.startsWith("http")){ navigator.serviceWorker.register("./sw.js").catch(()=>{}); }
+    render();
+  </script>
+</body>
+</html>
