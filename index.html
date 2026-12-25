@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <title>Завод ЖБИ «Плита» — GitHub Pages</title>
+  <style>
+    :root { --bg:#f4f6f8; --card:#fff; --text:#111827; --muted:#5b6472; --accent:#1d4ed8; --border:#d8dee6; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); padding:14px; }
+    .app { max-width:720px; margin:0 auto; background:var(--card); border:1px solid var(--border); border-radius:16px; padding:20px; }
+    .head { display:flex; gap:12px; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; margin-bottom:14px; }
+    .title { font-size:19px; font-weight:700; }
+    .sub { font-size:12px; color:var(--muted); margin-top:2px; }
+    label { display:block; font-size:13px; font-weight:600; color:var(--muted); margin:8px 0 4px; }
+    input, textarea { width:100%; padding:10px 12px; font-size:15px; border:1px solid var(--border); border-radius:10px; font-family:inherit; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    button { flex:1; min-width:140px; padding:11px 12px; font-size:14px; font-weight:600; border:none; border-radius:10px; cursor:pointer; }
+    .primary { background:var(--accent); color:#fff; }
+    .sec { background:#e5e7eb; color:#111827; }
+    .status { display:none; margin-top:12px; padding:10px 12px; border-radius:10px; font-size:14px; font-weight:600; }
+    .status.ok { display:block; background:#eff6ff; color:#1e3a8a; }
+    .status.err { display:block; background:#fef2f2; color:#b91c1c; }
+    .qr-box { display:none; margin-top:14px; border:1px solid var(--border); border-radius:12px; padding:14px; background:#f8fafc; text-align:center; }
+    .qr-box.show { display:block; }
+    .qr-box img { width:260px; height:260px; max-width:100%; border-radius:8px; background:#fff; padding:8px; border:1px solid var(--border); }
+    .note { font-size:12px; color:var(--muted); margin-top:8px; word-break:break-all; }
+    .panel { margin-top:14px; border:1px solid var(--border); border-radius:12px; padding:12px; background:#fafbfc; }
+    .journal { margin-top:8px; background:#111827; color:#e5e7eb; font-family:ui-monospace,Menlo,monospace; font-size:12px; white-space:pre-wrap; border-radius:10px; padding:10px; max-height:220px; overflow:auto; }
+    .import-box { display:none; margin-top:12px; }
+    .import-box.show { display:block; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="head">
+    <img src="./icon.svg" alt="" width="38" height="38" />
+    <div>
+      <div class="title">Завод ЖБИ «Плита»</div>
+      <div class="sub">GitHub Pages • QR открытия ссылки • QR переноса логов</div>
+    </div>
+  </div>
+
+  <label for="baseUrlInput">Ссылка GitHub Pages (определяется автоматически, можно поправить)</label>
+  <input id="baseUrlInput" type="url" placeholder="https://username.github.io/plita/" />
+
+  <label for="itemInput">Изделие</label>
+  <input id="itemInput" type="text" placeholder="Плита ПК" />
+
+  <label for="qtyInput">Штуки</label>
+  <input id="qtyInput" type="text" inputmode="numeric" placeholder="20" />
+
+  <label for="empInput">Сотрудник</label>
+  <input id="empInput" type="text" placeholder="student" />
+
+  <div class="row">
+    <button class="primary" id="calcBtn" type="button">Рассчитать</button>
+    <button class="sec" id="clearBtn" type="button">Очистить историю</button>
+  </div>
+
+  <div class="row">
+    <button class="sec" id="qrSiteBtn" type="button">QR ссылки GitHub Pages</button>
+    <button class="primary" id="qrLogsBtn" type="button">QR переноса логов</button>
+  </div>
+
+  <div class="row">
+    <button class="sec" id="exportJsonBtn" type="button">Скачать JSON</button>
+    <button class="sec" id="exportTxtBtn" type="button">Скачать zhurnal.txt</button>
+    <button class="sec" id="toggleImportBtn" type="button">Импорт / копирование</button>
+  </div>
+
+  <div class="import-box" id="importBox">
+    <label for="importArea">JSON, строки логов или ссылка с #log=...</label>
+    <textarea id="importArea" rows="4"></textarea>
+    <div class="row">
+      <button class="primary" id="applyImportBtn" type="button">Импортировать</button>
+      <button class="sec" id="copyLinkBtn" type="button">Копировать ссылку с логами</button>
+      <button class="sec" id="copyJsonBtn" type="button">Копировать JSON</button>
+    </div>
+  </div>
+
+  <div class="status" id="statusBox"></div>
+
+  <div class="qr-box" id="qrBox">
+    <div id="qrTitle" style="font-weight:700;margin-bottom:8px;">QR-код</div>
+    <img id="qrImg" alt="QR-код" />
+    <div class="note" id="qrNote"></div>
+  </div>
+
+  <div class="panel">
+    <b>История запросов</b>
+    <div id="historyBox" style="margin-top:6px;font-size:13px;"></div>
+  </div>
+
+  <div class="panel">
+    <b>Журнал (zhurnal.txt)</b>
+    <div class="journal" id="journalBox"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const PRICES = { "плита пк": 8400, "блок фбс": 3200 };
+  const KEY_H = "plita_gh_history_v1";
+  const KEY_J = "plita_gh_journal_v1";
+  let historyLines = JSON.parse(localStorage.getItem(KEY_H) || "[]");
+  let journalLines = JSON.parse(localStorage.getItem(KEY_J) || "[]");
+
+  const baseUrlInput = document.getElementById("baseUrlInput");
+  const defaultUrl = (location.protocol.startsWith("http") ? (location.origin + location.pathname) : "https://username.github.io/plita/");
+  baseUrlInput.value = defaultUrl;
+
+  function nowTime() { return new Date().toTimeString().slice(0, 5); }
+  function setStatus(msg, ok) {
+    const el = document.getElementById("statusBox");
+    el.textContent = msg;
+    el.className = "status " + (ok ? "ok" : "err");
+  }
+  function save() {
+    localStorage.setItem(KEY_H, JSON.stringify(historyLines));
+    localStorage.setItem(KEY_J, JSON.stringify(journalLines));
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+  }
+  function render() {
+    const hb = document.getElementById("historyBox");
+    hb.innerHTML = historyLines.length ? historyLines.map(x => "<div>" + esc(x) + "</div>").join("") : "История пуста";
+    document.getElementById("journalBox").textContent = journalLines.join("\n");
+  }
+
+  function toB64Url(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function fromB64Url(b64) {
+    const norm = b64.replace(/-/g, "+").replace(/_/g, "/");
+    const pad = norm + "=".repeat((4 - norm.length % 4) % 4);
+    const bin = atob(pad);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function mergePayload(raw) {
+    const trimmed = String(raw || "").trim();
+    if (!trimmed) return false;
+    const m = trimmed.match(/[#?&]log=([A-Za-z0-9\-_]+)/);
+    const text = m ? fromB64Url(m[1]) : trimmed;
+    try {
+      const obj = JSON.parse(text);
+      const h = obj.history || obj.h || [];
+      const j = obj.journal || obj.j || [];
+      for (const x of h) if (!historyLines.includes(x)) historyLines.push(x);
+      for (const x of j) if (!journalLines.includes(x)) journalLines.push(x);
+      save(); render();
+      return true;
+    } catch (_) {
+      const lines = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      for (const l of lines) if (!journalLines.includes(l)) journalLines.push(l);
+      save(); render();
+      return lines.length > 0;
+    }
+  }
+
+  function getBaseUrl() {
+    const raw = (baseUrlInput.value || defaultUrl).trim();
+    return raw.replace(/#.*$/, "");
+  }
+
+  function buildLogsShareUrl() {
+    const compact = {
+      h: historyLines.slice(-4).map(s => s.slice(0, 48)),
+      j: journalLines.slice(-4).map(s => s.slice(0, 48))
+    };
+    return getBaseUrl() + "#log=" + toB64Url(JSON.stringify(compact));
+  }
+
+  function renderQrImage(title, targetUrl, note) {
+    const box = document.getElementById("qrBox");
+    const img = document.getElementById("qrImg");
+    document.getElementById("qrTitle").textContent = title;
+    document.getElementById("qrNote").textContent = note || targetUrl;
+
+    const providers = [
+      "https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=12&data=" + encodeURIComponent(targetUrl),
+      "https://quickchart.io/qr?size=280&text=" + encodeURIComponent(targetUrl)
+    ];
+    let idx = 0;
+    img.onerror = () => {
+      idx += 1;
+      if (idx < providers.length) {
+        img.src = providers[idx];
+      } else {
+        img.removeAttribute("src");
+        document.getElementById("qrNote").textContent = "Нет доступа к сервисам QR — скопируйте ссылку вручную: " + targetUrl;
+      }
+    };
+    img.src = providers[0];
+    box.classList.add("show");
+  }
+
+  // Auto-import logs when opened via QR link with #log=...
+  const incoming = (location.search + location.hash).match(/[?#&]log=([A-Za-z0-9\-_]+)/);
+  if (incoming) {
+    try {
+      if (mergePayload(fromB64Url(incoming[1]))) {
+        setStatus("Логи из QR-ссылки добавлены в журнал", true);
+      }
+    } catch (_) {
+      setStatus("Не удалось прочитать логи из ссылки", false);
+    }
+  }
+
+  document.getElementById("calcBtn").addEventListener("click", () => {
+    const item = document.getElementById("itemInput").value.trim();
+    const qtyRaw = document.getElementById("qtyInput").value.trim();
+    const emp = document.getElementById("empInput").value.trim();
+    if (!item || !/^\d+$/.test(qtyRaw) || Number(qtyRaw) <= 0) {
+      setStatus("Ввод не принят", false);
+      journalLines.push("[ERROR] " + nowTime() + " Ввод не принят");
+      save(); render(); return;
+    }
+    const qty = Number(qtyRaw);
+    const unit = Object.prototype.hasOwnProperty.call(PRICES, item.toLowerCase()) ? PRICES[item.toLowerCase()] : 5000;
+    const phrase = "Сменное задание: " + (unit * qty);
+    const line = nowTime() + " " + (emp ? emp + " " : "") + item + ", " + qty + " — " + phrase;
+    historyLines.push(line);
+    journalLines.push("[INFO] " + line);
+    save(); setStatus(phrase, true); render();
+  });
+
+  document.getElementById("clearBtn").addEventListener("click", () => {
+    historyLines = []; save(); setStatus("История пуста", true); render();
+  });
+
+  document.getElementById("qrSiteBtn").addEventListener("click", () => {
+    const url = getBaseUrl();
+    renderQrImage("QR-код ссылки GitHub Pages", url, url);
+  });
+
+  document.getElementById("qrLogsBtn").addEventListener("click", () => {
+    const shareUrl = buildLogsShareUrl();
+    renderQrImage("QR переноса логов (GitHub Pages)", shareUrl, "Переданы последние записи. Для полного журнала используйте «Скачать zhurnal.txt». " + shareUrl);
+  });
+
+  function downloadFile(name, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+  document.getElementById("exportJsonBtn").addEventListener("click", () => {
+    downloadFile("transfer_payload.json", JSON.stringify({ history: historyLines, journal: journalLines }, null, 2), "application/json");
+  });
+  document.getElementById("exportTxtBtn").addEventListener("click", () => {
+    downloadFile("zhurnal.txt", journalLines.join("\n") + (journalLines.length ? "\n" : ""), "text/plain");
+  });
+
+  document.getElementById("toggleImportBtn").addEventListener("click", () => {
+    const box = document.getElementById("importBox");
+    box.classList.toggle("show");
+    document.getElementById("importArea").value = JSON.stringify({ history: historyLines, journal: journalLines }, null, 2);
+  });
+  document.getElementById("applyImportBtn").addEventListener("click", () => {
+    if (mergePayload(document.getElementById("importArea").value)) setStatus("Логи импортированы", true);
+    else setStatus("Нечего импортировать", false);
+  });
+  document.getElementById("copyLinkBtn").addEventListener("click", () => {
+    const url = buildLogsShareUrl();
+    navigator.clipboard?.writeText(url).then(() => setStatus("Ссылка с логами скопирована", true)).catch(() => setStatus(url, true));
+  });
+  document.getElementById("copyJsonBtn").addEventListener("click", () => {
+    const txt = JSON.stringify({ history: historyLines, journal: journalLines }, null, 2);
+    navigator.clipboard?.writeText(txt).then(() => setStatus("JSON скопирован", true)).catch(() => setStatus("Скопируйте из поля выше", true));
+  });
+
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+  render();
+})();
+</script>
+</body>
+</html>
